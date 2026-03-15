@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Zentic Browser</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#080c18;--bg2:#0e1525;--bg3:#141c30;--card:#1a2235;--card2:#1f2940;--blue:#4a7aff;--blue2:#3d6be0;--glow:rgba(74,122,255,0.18);--text:#e8eaf0;--text2:#8a94b0;--border:rgba(255,255,255,0.07);}
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;overflow:hidden;background:var(--bg);font-family:'Outfit',sans-serif;color:var(--text);}
+  #app{display:flex;flex-direction:column;height:100vh;max-width:430px;margin:0 auto;overflow:hidden;position:relative;}
+
+  /* TOP BAR */
+  #topbar{background:var(--bg2);border-radius:0 0 24px 24px;padding:14px 16px 12px;box-shadow:0 4px 30px rgba(0,0,0,0.4);z-index:100;flex-shrink:0;}
+  #status-bar{display:flex;align-items:center;margin-bottom:10px;}
+  #clock{font-size:12px;color:var(--text2);margin-right:auto;}
+  #urlbar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+  #urlbar{flex:1;display:flex;align-items:center;gap:10px;background:var(--bg3);border:1.5px solid var(--border);border-radius:50px;padding:10px 16px;cursor:pointer;transition:border-color 0.2s;}
+  #urlbar:hover{border-color:var(--blue);}
+  #urlbar .si{color:var(--blue);font-size:18px;flex-shrink:0;}
+  #urlbar-text{font-size:14px;color:var(--text2);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .tb{width:42px;height:42px;border-radius:50%;background:var(--bg3);border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;color:var(--text2);transition:all 0.2s;flex-shrink:0;}
+  .tb:hover{background:var(--card);color:var(--blue);border-color:var(--blue);}
+  #nav-row{display:flex;align-items:center;justify-content:space-between;padding:0 4px;}
+  .nb{width:44px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:10px;cursor:pointer;font-size:20px;color:var(--text2);transition:all 0.2s;position:relative;}
+  .nb:hover{background:var(--glow);color:var(--text);}
+  #tab-badge{position:absolute;top:-2px;right:-2px;background:var(--blue);color:#fff;font-size:10px;font-weight:700;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;}
+
+  /* CONTENT */
+  #content{flex:1;overflow:hidden;position:relative;}
+  #homepage{height:100%;overflow-y:auto;padding:24px 20px 20px;display:flex;flex-direction:column;align-items:center;scrollbar-width:none;}
+  #homepage::-webkit-scrollbar{display:none;}
+  #logo{font-size:52px;font-weight:800;color:var(--blue);letter-spacing:-1px;margin-bottom:28px;text-shadow:0 0 40px rgba(74,122,255,0.4);animation:glow 3s ease-in-out infinite alternate;}
+  @keyframes glow{from{text-shadow:0 0 30px rgba(74,122,255,0.3);}to{text-shadow:0 0 60px rgba(74,122,255,0.7);}}
+  #home-search{width:100%;display:flex;align-items:center;gap:12px;background:var(--card);border:1.5px solid var(--border);border-radius:50px;padding:14px 20px;margin-bottom:28px;transition:border-color 0.2s;}
+  #home-search:focus-within{border-color:var(--blue);}
+  #hs-input{flex:1;background:none;border:none;outline:none;font-size:16px;color:var(--text);font-family:'Outfit',sans-serif;}
+  #hs-input::placeholder{color:var(--text2);}
+  #quick-icons{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;width:100%;margin-bottom:20px;}
+  .qi{display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;transition:transform 0.2s;}
+  .qi:active{transform:scale(0.92);}
+  .qi-img{width:62px;height:62px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:32px;border:1.5px solid var(--border);}
+  .qi span{font-size:11px;color:var(--text2);font-weight:500;}
+  #quick-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;margin-bottom:20px;}
+  .qb{background:var(--card);border:1.5px solid var(--border);border-radius:16px;padding:16px;text-align:center;font-size:15px;font-weight:600;cursor:pointer;color:var(--text);transition:all 0.2s;}
+  .qb:hover{background:var(--card2);border-color:var(--blue);color:var(--blue);}
+
+  #webview-area{display:none;height:100%;flex-direction:column;}
+  #webframe{flex:1;border:none;width:100%;background:#fff;}
+  #webview-area.active{display:flex;}
+
+  /* LOADING BAR */
+  #lbar{height:3px;background:var(--blue);width:0%;position:absolute;top:0;left:0;right:0;z-index:50;transition:width 0.3s;}
+
+  /* BOTTOM NAV */
+  #bnav{background:var(--bg2);border-top:1px solid var(--border);display:flex;justify-content:space-around;align-items:center;padding:10px 0 14px;flex-shrink:0;z-index:100;}
+  .bni{display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;padding:6px 16px;border-radius:12px;transition:all 0.2s;color:var(--text2);}
+  .bni.on{color:var(--blue);}
+  .bni:hover{background:var(--glow);}
+  .bni-icon{font-size:22px;}
+  .bni-label{font-size:11px;font-weight:500;}
+
+  /* MODALS */
+  .mo{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px);}
+  .mo.open{display:flex;}
+  .ms{background:var(--bg2);border-radius:24px 24px 0 0;width:100%;max-width:430px;padding:20px;max-height:85vh;overflow-y:auto;scrollbar-width:none;animation:su 0.3s ease;}
+  .ms::-webkit-scrollbar{display:none;}
+  @keyframes su{from{transform:translateY(100%);}to{transform:translateY(0);}}
+  .mh{width:40px;height:4px;background:var(--border);border-radius:4px;margin:0 auto 18px;}
+  .mt{font-size:18px;font-weight:700;margin-bottom:16px;}
+
+  /* URL MODAL */
+  .ui-wrap{display:flex;gap:10px;margin-bottom:16px;}
+  #url-input{flex:1;background:var(--bg3);border:1.5px solid var(--border);border-radius:50px;padding:12px 18px;font-size:15px;color:var(--text);outline:none;font-family:'Outfit',sans-serif;transition:border-color 0.2s;}
+  #url-input:focus{border-color:var(--blue);}
+  .go{background:var(--blue);color:#fff;border:none;border-radius:50px;padding:12px 22px;font-size:15px;font-weight:600;cursor:pointer;font-family:'Outfit',sans-serif;}
+  .sg{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+  .si2{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;padding:10px 4px;border-radius:12px;transition:background 0.2s;}
+  .si2:hover{background:var(--card);}
+  .si2 .se{font-size:28px;}
+  .si2 span{font-size:11px;color:var(--text2);}
+
+  /* MENU */
+  .mi{display:flex;align-items:center;gap:14px;padding:14px 10px;border-radius:12px;cursor:pointer;transition:background 0.2s;font-size:15px;font-weight:500;}
+  .mi:hover{background:var(--card);}
+  .mi .ic{font-size:22px;width:32px;text-align:center;}
+  .mdiv{height:1px;background:var(--border);margin:8px 0;}
+
+  /* BOOKMARKS / HISTORY */
+  .li{display:flex;align-items:center;gap:12px;padding:12px 10px;border-radius:12px;cursor:pointer;transition:background 0.2s;}
+  .li:hover{background:var(--card);}
+  .lico{width:36px;height:36px;border-radius:10px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+  .ltitle{font-size:14px;font-weight:600;}
+  .lurl{font-size:12px;color:var(--text2);margin-top:2px;}
+
+  /* SETTINGS */
+  .sti{display:flex;align-items:center;justify-content:space-between;padding:14px 10px;border-radius:12px;cursor:pointer;transition:background 0.2s;}
+  .sti:hover{background:var(--card);}
+  .stl{display:flex;align-items:center;gap:12px;}
+  .toggle{width:46px;height:26px;background:var(--card2);border-radius:50px;position:relative;cursor:pointer;transition:background 0.3s;}
+  .toggle.on{background:var(--blue);}
+  .toggle::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left 0.3s;}
+  .toggle.on::after{left:23px;}
+
+  /* DEV TOOLS */
+  .dtabs{display:flex;gap:8px;margin-bottom:16px;overflow-x:auto;scrollbar-width:none;}
+  .dtabs::-webkit-scrollbar{display:none;}
+  .dtab{padding:8px 18px;border-radius:50px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;border:1.5px solid var(--border);color:var(--text2);background:var(--bg3);transition:all 0.2s;}
+  .dtab.on{background:var(--blue);color:#fff;border-color:var(--blue);}
+  .dp{display:none;}
+  .dp.on{display:block;}
+
+  /* CODE BOX */
+  .cbox{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:14px;font-family:'JetBrains Mono',monospace;font-size:12px;max-height:280px;overflow-y:auto;scrollbar-width:thin;white-space:pre-wrap;line-height:1.7;word-break:break-all;}
+  .cbox::-webkit-scrollbar{width:4px;}
+  .cbox::-webkit-scrollbar-thumb{background:var(--card2);border-radius:4px;}
+
+  /* FILE ITEMS */
+  .fi{display:flex;align-items:center;justify-content:space-between;padding:12px 10px;border-radius:12px;background:var(--card);margin-bottom:8px;}
+  .fl{display:flex;align-items:center;gap:10px;}
+  .fn{font-size:14px;font-weight:600;}
+  .ft{font-size:11px;color:var(--text2);margin-top:2px;}
+  .fbtns{display:flex;gap:8px;}
+  .fbtn{padding:6px 14px;border-radius:50px;font-size:12px;font-weight:600;cursor:pointer;border:none;font-family:'Outfit',sans-serif;transition:all 0.2s;}
+  .fbtn.view{background:var(--glow);color:var(--blue);}
+  .fbtn.dl{background:var(--blue);color:#fff;}
+  .fbtn:disabled{opacity:0.5;cursor:not-allowed;}
+
+  /* DEV URL BAR */
+  .durl{display:flex;gap:10px;margin-bottom:14px;}
+  .dui{flex:1;background:var(--bg3);border:1.5px solid var(--border);border-radius:50px;padding:10px 16px;font-size:14px;color:var(--text);outline:none;font-family:'Outfit',sans-serif;}
+  .dui:focus{border-color:var(--blue);}
+  .dgo{background:var(--blue);color:#fff;border:none;border-radius:50px;padding:10px 18px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Outfit',sans-serif;}
+
+  /* TECH BADGES */
+  .tbadge{display:inline-block;padding:4px 12px;border-radius:50px;font-size:12px;font-weight:600;margin:4px;}
+
+  /* CONSOLE */
+  .cline{font-family:'JetBrains Mono',monospace;font-size:12px;padding:4px 0;border-bottom:1px solid var(--border);}
+  .cline.log{color:#a8d8a8;}
+  .cline.warn{color:#ffc800;}
+  .cline.err{color:#ff6b6b;}
+
+  /* SPINNER */
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:sp 0.7s linear infinite;vertical-align:middle;margin-right:6px;}
+  @keyframes sp{to{transform:rotate(360deg);}}
+
+  /* TABS */
+  .tgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .tcard{background:var(--card);border-radius:16px;overflow:hidden;border:1.5px solid var(--border);cursor:pointer;transition:border-color 0.2s;position:relative;}
+  .tcard.act{border-color:var(--blue);}
+  .tprev{height:80px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:28px;}
+  .tinfo{padding:8px 10px;}
+  .ttitle{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .tclose{position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;}
+  .newtab{background:var(--card);border-radius:16px;border:1.5px dashed var(--border);display:flex;align-items:center;justify-content:center;height:120px;font-size:32px;color:var(--text2);cursor:pointer;transition:all 0.2s;}
+  .newtab:hover{border-color:var(--blue);color:var(--blue);}
+
+  /* DOWNLOAD PROGRESS */
+  .dl-progress{background:var(--card);border-radius:12px;padding:14px;margin-bottom:8px;display:flex;align-items:center;gap:12px;}
+  .dl-progress .dl-icon{font-size:28px;}
+  .dl-progress .dl-info{flex:1;}
+  .dl-progress .dl-name{font-size:13px;font-weight:600;}
+  .dl-bar{height:4px;background:var(--bg3);border-radius:4px;margin-top:6px;overflow:hidden;}
+  .dl-bar-fill{height:100%;background:var(--blue);width:0%;transition:width 0.3s;border-radius:4px;}
+  .dl-status{font-size:12px;font-weight:600;}
+  .dl-status.done{color:#4caf50;}
+  .dl-status.ing{color:var(--blue);}
+
+  .empty{text-align:center;padding:40px 20px;color:var(--text2);}
+  .empty .ei{font-size:48px;margin-bottom:12px;}
+
+  /* CONFIG BANNER */
+  #cfg{background:linear-gradient(135deg,#1a2235,#1f2940);border:1px solid var(--blue);border-radius:14px;padding:14px 16px;margin-bottom:20px;font-size:13px;width:100%;}
+  #cfg b{color:var(--blue);}
+  #proxy-input{width:100%;background:var(--bg3);border:1.5px solid var(--border);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--text);outline:none;font-family:'Outfit',sans-serif;margin-top:10px;}
+  #proxy-input:focus{border-color:var(--blue);}
+  #save-proxy{background:var(--blue);color:#fff;border:none;border-radius:10px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;margin-top:8px;font-family:'Outfit',sans-serif;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- TOP BAR -->
+  <div id="topbar">
+    <div id="status-bar">
+      <span id="clock"></span>
+      <span>📶 🔋</span>
+    </div>
+    <div id="urlbar-row">
+      <div id="urlbar" onclick="openM('url-m')">
+        <span class="si">🔍</span>
+        <span id="urlbar-text">Search or enter URL...</span>
+      </div>
+      <div class="tb" onclick="refresh()">🔄</div>
+      <div class="tb" onclick="openM('menu-m')">☰</div>
+    </div>
+    <div id="nav-row">
+      <div class="nb" onclick="goBack()">←</div>
+      <div class="nb" onclick="goFwd()">→</div>
+      <div class="nb" onclick="goHome()">🏠</div>
+      <div class="nb" onclick="openM('tabs-m')" style="position:relative;">⧉<div id="tab-badge">1</div></div>
+      <div class="nb" onclick="addBM()">🔖</div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div id="content">
+    <div id="lbar"></div>
+
+    <!-- HOME -->
+    <div id="homepage">
+      <div id="cfg">
+        <b>⚙️ Setup:</b> Upload <code>proxy.php</code> to your hosting, enter URL:
+        <input type="url" id="proxy-input" placeholder="https://yoursite.com/proxy.php">
+        <button id="save-proxy" onclick="saveProxy()">✅ Save & Connect</button>
+      </div>
+
+      <div id="logo">Zentic</div>
+
+      <div id="home-search">
+        <span style="font-size:20px;color:var(--text2);">🔍</span>
+        <input type="text" id="hs-input" placeholder="Search or enter URL..."
+          onkeydown="if(event.key==='Enter')nav(this.value)">
+        <span style="font-size:22px;color:var(--blue);cursor:pointer;">🎤</span>
+      </div>
+
+      <div id="quick-icons">
+        <div class="qi" onclick="nav('https://google.com')"><div class="qi-img" style="background:#1a2235">🅶</div><span>Google</span></div>
+        <div class="qi" onclick="nav('https://youtube.com')"><div class="qi-img" style="background:#1a1a1a">▶️</div><span>YouTube</span></div>
+        <div class="qi" onclick="nav('https://facebook.com')"><div class="qi-img" style="background:#0f1d3a">📘</div><span>Facebook</span></div>
+        <div class="qi" onclick="nav('https://instagram.com')"><div class="qi-img" style="background:#2a1a2a">📸</div><span>Instagram</span></div>
+      </div>
+
+      <div id="quick-btns">
+        <div class="qb" onclick="nav('https://github.com')">🐙 GitHub</div>
+        <div class="qb" onclick="nav('https://wikipedia.org')">📚 Wikipedia</div>
+      </div>
+    </div>
+
+    <!-- WEBVIEW -->
+    <div id="webview-area">
+      <iframe id="webframe" src="about:blank" style="flex:1;border:none;width:100%;background:#fff;"></iframe>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div id="bnav">
+    <div class="bni on" onclick="switchNav(this,'home')"><span class="bni-icon">🏠</span><span class="bni-label">Home</span></div>
+    <div class="bni" onclick="switchNav(this,'bookmarks')"><span class="bni-icon">🔖</span><span class="bni-label">Bookmarks</span></div>
+    <div class="bni" onclick="switchNav(this,'history')"><span class="bni-icon">📋</span><span class="bni-label">History</span></div>
+    <div class="bni" onclick="switchNav(this,'downloads')"><span class="bni-icon">⬇️</span><span class="bni-label">Downloads</span></div>
+    <div class="bni" onclick="switchNav(this,'settings')"><span class="bni-icon">⚙️</span><span class="bni-label">Settings</span></div>
+  </div>
+</div>
+
+<!-- URL MODAL -->
+<div class="mo" id="url-m" onclick="closeOut(event,'url-m')">
+  <div class="ms">
+    <div class="mh"></div>
+    <div class="mt">🔍 Search or Enter URL</div>
+    <div class="ui-wrap">
+      <input type="text" id="url-input" placeholder="https://example.com or search..."
+        onkeydown="if(event.key==='Enter'){nav(this.value);closeM('url-m');}">
+      <button class="go" onclick="nav(document.getElementById('url-input').value);closeM('url-m');">Go</button>
+    </div>
+    <div class="sg">
+      <div class="si2" onclick="nav('https://google.com');closeM('url-m')"><div class="se">🅶</div><span>Google</span></div>
+      <div class="si2" onclick="nav('https://youtube.com');closeM('url-m')"><div class="se">▶️</div><span>YouTube</span></div>
+      <div class="si2" onclick="nav('https://github.com');closeM('url-m')"><div class="se">🐙</div><span>GitHub</span></div>
+      <div class="si2" onclick="nav('https://twitter.com');closeM('url-m')"><div class="se">🐦</div><span>Twitter</span></div>
+      <div class="si2" onclick="nav('https://reddit.com');closeM('url-m')"><div class="se">🤖</div><span>Reddit</span></div>
+      <div class="si2" onclick="nav('https://wikipedia.org');closeM('url-m')"><div class="se">📚</div><span>Wikipedia</span></div>
+      <div class="si2" onclick="nav('https://amazon.com');closeM('url-m')"><div class="se">📦</div><span>Amazon</span></div>
+      <div class="si2" onclick="nav('https://netflix.com');closeM('url-m')"><div class="se">🎬</div><span>Netflix</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- MENU MODAL -->
+<div class="mo" id="menu-m" onclick="closeOut(event,'menu-m')">
+  <div class="ms">
+    <div class="mh"></div>
+    <div class="mt">Menu</div>
+    <div class="mi" onclick="addBM();closeM('menu-m')"><span class="ic">🔖</span>Add Bookmark</div>
+    <div class="mi" onclick="shareURL();closeM('menu-m')"><span class="ic">🔗</span>Share URL</div>
+    <div class="mdiv"></div>
+    <div class="mi" onclick="closeM('menu-m');openM('dev-m')">
+      <span class="ic">🛠️</span>
+      <span style="color:var(--blue);font-weight:700;">Dev Tools</span>
+      <span style="margin-left:auto;font-size:11px;background:var(--blue);color:#fff;padding:3px 10px;border-radius:50px;">REAL</span>
+    </div>
+    <div class="mi" onclick="closeM('menu-m');openM('settings-m')"><span class="ic">⚙️</span>Settings</div>
+    <div class="mdiv"></div>
+    <div class="mi" onclick="clearHist();closeM('menu-m')"><span class="ic">🗑️</span>Clear History</div>
+  </div>
+</div>
+
+<!-- BOOKMARKS MODAL -->
+<div class="mo" id="bm-m" onclick="closeOut(event,'bm-m')">
+  <div class="ms"><div class="mh"></div><div class="mt">🔖 Bookmarks</div><div id="bm-list"></div></div>
+</div>
+
+<!-- HISTORY MODAL -->
+<div class="mo" id="hist-m" onclick="closeOut(event,'hist-m')">
+  <div class="ms"><div class="mh"></div><div class="mt">📋 History</div><div id="hist-list"></div></div>
+</div>
+
+<!-- DOWNLOADS MODAL -->
+<div class="mo" id="dl-m" onclick="closeOut(event,'dl-m')">
+  <div class="ms"><div class="mh"></div><div class="mt">⬇️ Downloads</div><div id="dl-list"></div></div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="mo" id="settings-m" onclick="closeOut(event,'settings-m')">
+  <div class="ms">
+    <div class="mh"></div><div class="mt">⚙️ Settings</div>
+    <div style="background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;">
+      <div style="font-size:12px;color:var(--text2);margin-bottom:6px;">🔗 Proxy URL</div>
+      <div id="proxy-show" style="font-size:13px;font-weight:600;color:var(--blue);">Not set</div>
+    </div>
+    <div class="sti"><div class="stl"><span style="font-size:22px;width:32px;text-align:center;">🌙</span><span style="font-size:15px;font-weight:500;">Dark Mode</span></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+    <div class="sti"><div class="stl"><span style="font-size:22px;width:32px;text-align:center;">🔒</span><span style="font-size:15px;font-weight:500;">Private Mode</span></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+    <div class="sti"><div class="stl"><span style="font-size:22px;width:32px;text-align:center;">🚫</span><span style="font-size:15px;font-weight:500;">Block Ads</span></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+    <div class="mdiv"></div>
+    <div class="sti" onclick="clearAll()"><div class="stl"><span style="font-size:22px;width:32px;text-align:center;">🗑️</span><span style="font-size:15px;font-weight:500;">Clear All Data</span></div><span style="color:var(--text2);">›</span></div>
+    <div style="text-align:center;margin-top:20px;color:var(--text2);font-size:13px;">Zentic Browser v1.0</div>
+  </div>
+</div>
+
+<!-- TABS MODAL -->
+<div class="mo" id="tabs-m" onclick="closeOut(event,'tabs-m')">
+  <div class="ms">
+    <div class="mh"></div><div class="mt">⧉ Tabs</div>
+    <div class="tgrid">
+      <div class="tcard act" onclick="closeM('tabs-m')">
+        <div class="tprev">🏠</div><div class="tinfo"><div class="ttitle">New Tab</div></div>
+        <div class="tclose">✕</div>
+      </div>
+      <div class="newtab" onclick="closeM('tabs-m');openM('url-m')">+</div>
+    </div>
+  </div>
+</div>
+
+<!-- DEV TOOLS MODAL -->
+<div class="mo" id="dev-m" onclick="closeOut(event,'dev-m')">
+  <div class="ms">
+    <div class="mh"></div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+      <span style="font-size:22px;">🛠️</span>
+      <span style="font-size:18px;font-weight:700;">Dev Tools</span>
+      <span id="proxy-badge" style="margin-left:auto;font-size:11px;padding:4px 12px;border-radius:50px;background:rgba(255,100,100,0.15);color:#ff6b6b;">❌ No Proxy</span>
+    </div>
+
+    <div class="durl">
+      <input class="dui" id="dev-url" placeholder="https://example.com" value="">
+      <button class="dgo" onclick="runInspect()">Inspect</button>
+    </div>
+
+    <div class="dtabs">
+      <div class="dtab on" onclick="switchDev(0)">🔎 Detect</div>
+      <div class="dtab" onclick="switchDev(1)">HTML</div>
+      <div class="dtab" onclick="switchDev(2)">CSS</div>
+      <div class="dtab" onclick="switchDev(3)">JS</div>
+      <div class="dtab" onclick="switchDev(4)">📁 Files</div>
+      <div class="dtab" onclick="switchDev(5)">🖥️ Console</div>
+    </div>
+
+    <!-- DETECT -->
+    <div class="dp on" id="dp-0">
+      <div style="background:var(--card);border-radius:14px;padding:16px;margin-bottom:12px;">
+        <div style="font-size:12px;color:var(--text2);margin-bottom:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Technologies</div>
+        <div id="tech-badges"><span style="color:var(--text2);font-size:13px;">Enter URL → Inspect</span></div>
+      </div>
+      <div style="background:var(--card);border-radius:14px;padding:16px;">
+        <div style="font-size:12px;color:var(--text2);margin-bottom:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Site Info</div>
+        <div id="site-info" style="font-size:13px;line-height:2.2;"><span style="color:var(--text2);">No site loaded</span></div>
+      </div>
+    </div>
+
+    <!-- HTML -->
+    <div class="dp" id="dp-1">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <span style="font-size:13px;color:var(--text2);">HTML Source</span>
+        <button class="fbtn dl" id="dl-html-btn" onclick="downloadCode('html')">⬇ Download</button>
+      </div>
+      <div class="cbox" id="html-code" style="color:#ff9f9f;"><!-- Load a URL --></div>
+    </div>
+
+    <!-- CSS -->
+    <div class="dp" id="dp-2">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <span style="font-size:13px;color:var(--text2);">CSS Files</span>
+        <button class="fbtn dl" onclick="downloadCode('css')">⬇ Download</button>
+      </div>
+      <div class="cbox" id="css-code" style="color:#4a7aff;">/* Load a URL */</div>
+    </div>
+
+    <!-- JS -->
+    <div class="dp" id="dp-3">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <span style="font-size:13px;color:var(--text2);">JavaScript</span>
+        <button class="fbtn dl" onclick="downloadCode('js')">⬇ Download</button>
+      </div>
+      <div class="cbox" id="js-code" style="color:#ffc800;">// Load a URL</div>
+    </div>
+
+    <!-- FILES -->
+    <div class="dp" id="dp-4">
+      <div id="files-list"><div class="empty"><div class="ei">📁</div><p>Inspect a URL to see files</p></div></div>
+    </div>
+
+    <!-- CONSOLE -->
+    <div class="dp" id="dp-5">
+      <div class="cbox" id="console-out" style="color:var(--text2);">
+        <div class="cline log">▶ Zentic DevTools Ready</div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <input style="flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:50px;padding:8px 16px;color:var(--text);outline:none;font-family:'JetBrains Mono',monospace;font-size:13px;" placeholder="> JS command..." id="con-input" onkeydown="if(event.key==='Enter')runCon(this.value)">
+        <button class="dgo" onclick="runCon(document.getElementById('con-input').value)">Run</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== STATE =====
+let PROXY = localStorage.getItem('z-proxy') || '';
+let histArr = JSON.parse(localStorage.getItem('z-hist') || '[]');
+let bmArr   = JSON.parse(localStorage.getItem('z-bm')   || '[]');
+let dlArr   = JSON.parse(localStorage.getItem('z-dl')   || '[]');
+let curUrl  = '';
+let devHtml = '', devCss = '', devJs = '';
+
+// Init
+updateProxyUI();
+renderBM(); renderHist(); renderDL();
+setInterval(() => {
+  const n = new Date();
+  document.getElementById('clock').textContent =
+    String(n.getHours()).padStart(2,'0') + ':' + String(n.getMinutes()).padStart(2,'0');
+}, 1000);
+if (PROXY) document.getElementById('cfg').style.display = 'none';
+
+// ===== PROXY =====
+function saveProxy() {
+  const v = document.getElementById('proxy-input').value.trim();
+  if (!v) { toast('Enter proxy URL!'); return; }
+  PROXY = v.replace(/\/$/,'');
+  localStorage.setItem('z-proxy', PROXY);
+  updateProxyUI();
+  document.getElementById('cfg').style.display = 'none';
+  toast('✅ Proxy connected!');
+}
+function updateProxyUI() {
+  const b = document.getElementById('proxy-badge');
+  const s = document.getElementById('proxy-show');
+  if (PROXY) {
+    b.style.background = 'rgba(74,200,74,0.15)'; b.style.color = '#4cc74c'; b.textContent = '✅ Connected';
+    if (s) s.textContent = PROXY;
+    document.getElementById('proxy-input').value = PROXY;
+  } else {
+    b.style.background = 'rgba(255,100,100,0.15)'; b.style.color = '#ff6b6b'; b.textContent = '❌ No Proxy';
+    if (s) s.textContent = 'Not set';
+  }
+}
+
+// ===== NAVIGATION =====
+function nav(url) {
+  if (!url.trim()) return;
+  closeM('url-m');
+  if (!url.startsWith('http') && !url.includes('.'))
+    url = 'https://www.google.com/search?q=' + encodeURIComponent(url);
+  else if (!url.startsWith('http')) url = 'https://' + url;
+  curUrl = url;
+  document.getElementById('urlbar-text').textContent = url.replace(/^https?:\/\//,'').split('/')[0];
+  document.getElementById('dev-url').value = url;
+  startLoad();
+  document.getElementById('homepage').style.display = 'none';
+  document.getElementById('webview-area').classList.add('active');
+  const frame = document.getElementById('webframe');
+  frame.src = PROXY ? `${PROXY}/proxy?action=fetch&url=${encodeURIComponent(url)}` : url;
+  frame.onload = () => { stopLoad(); addHist(url); };
+  frame.onerror = stopLoad;
+}
+function goHome() {
+  document.getElementById('homepage').style.display = '';
+  document.getElementById('webview-area').classList.remove('active');
+  curUrl = ''; document.getElementById('urlbar-text').textContent = 'Search or enter URL...';
+}
+function goBack()  { try { document.getElementById('webframe').contentWindow.history.back(); } catch(e){} }
+function goFwd()   { try { document.getElementById('webframe').contentWindow.history.forward(); } catch(e){} }
+function refresh() { const f=document.getElementById('webframe'); if(f.src!=='about:blank'){startLoad();f.src=f.src;f.onload=stopLoad;} }
+
+function startLoad() { const b=document.getElementById('lbar'); b.style.transition='width 8s linear'; b.style.width='85%'; }
+function stopLoad()  { const b=document.getElementById('lbar'); b.style.transition='width 0.3s'; b.style.width='100%'; setTimeout(()=>{b.style.width='0%';},400); }
+
+// ===== HISTORY =====
+function addHist(url) {
+  histArr.unshift({url, title:url.replace(/^https?:\/\//,'').split('/')[0], time:new Date().toLocaleTimeString()});
+  if(histArr.length>100) histArr.pop();
+  localStorage.setItem('z-hist', JSON.stringify(histArr));
+  renderHist();
+}
+function renderHist() {
+  const l = document.getElementById('hist-list');
+  if (!histArr.length) { l.innerHTML='<div class="empty"><div class="ei">📋</div><p>No history yet</p></div>'; return; }
+  l.innerHTML = histArr.slice(0,30).map(h=>`
+    <div class="li" onclick="nav('${h.url.replace(/'/g,"\\'")}');closeM('hist-m')">
+      <div class="lico">🌐</div>
+      <div style="flex:1"><div class="ltitle">${h.title}</div><div class="lurl">${h.url.replace(/^https?:\/\//,'').substring(0,38)}</div></div>
+      <span style="font-size:11px;color:var(--text2)">${h.time}</span>
+    </div>`).join('');
+}
+function clearHist() { histArr=[]; localStorage.setItem('z-hist','[]'); renderHist(); toast('History cleared'); }
+
+// ===== BOOKMARKS =====
+function addBM() {
+  if (!curUrl) { toast('No page loaded!'); return; }
+  if (bmArr.find(b=>b.url===curUrl)) { toast('Already bookmarked!'); return; }
+  bmArr.unshift({url:curUrl, title:curUrl.replace(/^https?:\/\//,'').split('/')[0]});
+  localStorage.setItem('z-bm', JSON.stringify(bmArr));
+  renderBM(); toast('🔖 Bookmark saved!');
+}
+function renderBM() {
+  const l = document.getElementById('bm-list');
+  if (!bmArr.length) { l.innerHTML='<div class="empty"><div class="ei">🔖</div><p>No bookmarks yet</p></div>'; return; }
+  l.innerHTML = bmArr.map(b=>`
+    <div class="li" onclick="nav('${b.url.replace(/'/g,"\\'")}');closeM('bm-m')">
+      <div class="lico">🌐</div>
+      <div class="bm-info"><div class="ltitle">${b.title}</div><div class="lurl">${b.url.replace(/^https?:\/\//,'').substring(0,35)}</div></div>
+    </div>`).join('');
+}
+
+// ===== DOWNLOADS LIST =====
+function renderDL() {
+  const l = document.getElementById('dl-list');
+  if (!dlArr.length) { l.innerHTML='<div class="empty"><div class="ei">📂</div><p>No downloads yet</p></div>'; return; }
+  l.innerHTML = dlArr.map(d=>`
+    <div class="dl-progress">
+      <div class="dl-icon">📄</div>
+      <div class="dl-info"><div class="dl-name">${d.name}</div><div class="lurl">${d.date}</div></div>
+      <span class="dl-status done">✓ Done</span>
+    </div>`).join('');
+}
+
+// ===== DEV TOOLS =====
+async function runInspect() {
+  let url = document.getElementById('dev-url').value.trim();
+  if (!url) { toast('Enter URL first!'); return; }
+  if (!url.startsWith('http')) url = 'https://' + url;
+  if (!PROXY) { toast('⚠️ Set proxy URL first!'); return; }
+
+  document.getElementById('tech-badges').innerHTML = '<span class="spin"></span>Detecting...';
+  document.getElementById('site-info').innerHTML = '<span class="spin"></span>Loading...';
+
+  try {
+    // 1. Detect
+    const dr = await fetch(`${PROXY}/proxy?action=detect&url=${encodeURIComponent(url)}`);
+    const d  = await dr.json();
+    if (d.error) { toast('Error: '+d.error); return; }
+
+    const bmap = {'HTML5':'#ff6b6b','CSS3':'#4a7aff','JavaScript':'#ffc800','PHP':'#8a5adc',
+      'WordPress':'#00a3dc','WooCommerce':'#96588a','React':'#61dafb','Vue.js':'#42b983',
+      'Angular':'#dd0031','Next.js':'#fff','jQuery':'#0865a6','Bootstrap':'#7952b3',
+      'Tailwind CSS':'#38bdf8','Laravel':'#ff2d20','Shopify':'#96bf48','Joomla':'#ff6900'};
+
+    document.getElementById('tech-badges').innerHTML = d.techs.map(t=>{
+      const c = bmap[t]||'#8a94b0';
+      return `<span class="tbadge" style="background:${c}22;color:${c}">${t}</span>`;
+    }).join('');
+
+    document.getElementById('site-info').innerHTML = `
+      <div>🌐 <b>Domain:</b> ${d.domain}</div>
+      <div>📝 <b>Title:</b> ${d.title||'-'}</div>
+      <div>🖥️ <b>Server:</b> ${d.server}</div>
+      ${d.cms?`<div>📦 <b>CMS:</b> ${d.cms}</div>`:''}
+      <div>🔒 <b>HTTPS:</b> ${d.https?'✅ Secure':'❌ Not Secure'}</div>
+      <div>📊 <b>Status:</b> ${d.statusCode}</div>
+      <div>⚡ <b>Load:</b> ${d.loadTime}s</div>
+      <div>📏 <b>Size:</b> ${Math.round(d.size/1024)} KB</div>`;
+
+    clog('✓ '+d.techs.length+' technologies detected','log');
+    if (!d.https) clog('⚠ Not HTTPS','warn');
+
+    // 2. Source
+    const sr = await fetch(`${PROXY}/proxy?action=source&url=${encodeURIComponent(url)}`);
+    const sd = await sr.json();
+    if (sd.source) {
+      devHtml = sd.source;
+      document.getElementById('html-code').textContent = sd.source.substring(0,3000) +
+        (sd.source.length>3000?'\n\n... download for full':'');
+      document.getElementById('css-code').textContent =
+        d.cssFiles?.length ? '/* CSS Files: */\n\n'+d.cssFiles.map(f=>`@import url("${f}");`).join('\n')
+        : '/* No external CSS found */';
+      document.getElementById('js-code').textContent =
+        d.jsFiles?.length ? '// JS Files:\n\n'+d.jsFiles.map(f=>`// ${f}`).join('\n')
+        : '// No external JS found';
+      clog('✓ Source: '+Math.round(sd.source.length/1024)+' KB','log');
+    }
+
+    // 3. Files
+    const fr = await fetch(`${PROXY}/proxy?action=files&url=${encodeURIComponent(url)}`);
+    const fd = await fr.json();
+    if (fd.files?.length) {
+      document.getElementById('files-list').innerHTML = fd.files.map(f=>`
+        <div class="fi">
+          <div class="fl">
+            <span style="font-size:20px;">${f.icon}</span>
+            <div><div class="fn">${f.name.substring(0,28)}</div><div class="ft">${f.type}</div></div>
+          </div>
+          <div class="fbtns">
+            <button class="fbtn view" onclick="viewFile('${f.url.replace(/'/g,"\\'")}','${f.name}','${f.type}')">👁 View</button>
+            <button class="fbtn dl" id="dlbtn-${btoa(f.name).replace(/=/g,'')}" onclick="realDownload('${f.url.replace(/'/g,"\\'")}','${f.name}')">⬇</button>
+          </div>
+        </div>`).join('');
+      clog('✓ '+fd.files.length+' files found','log');
+    }
+
+    toast('✅ Site analyzed!');
+  } catch(e) { toast('❌ '+e.message); clog('✗ '+e.message,'err'); }
+}
+
+// ===== REAL DOWNLOAD VIA PROXY =====
+// This sends a download request through proxy.php which forces
+// the browser to download the file to phone storage
+function realDownload(fileUrl, fileName) {
+  if (!PROXY) { toast('Set proxy first!'); return; }
+
+  toast('⬇ Starting download: ' + fileName);
+  clog('⬇ Downloading: ' + fileName, 'log');
+
+  // Create a hidden <a> tag pointing to proxy download action
+  // The proxy sets Content-Disposition: attachment which forces real download
+  const dlUrl = `${PROXY}/proxy?action=download&url=${encodeURIComponent(fileUrl)}`;
+
+  const a = document.createElement('a');
+  a.href = dlUrl;
+  a.download = fileName;       // hint filename to browser
+  a.target = '_blank';         // open in new context
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+
+  // Save to our downloads list
+  dlArr.unshift({ name: fileName, url: fileUrl, date: new Date().toLocaleDateString() });
+  localStorage.setItem('z-dl', JSON.stringify(dlArr));
+  renderDL();
+
+  clog('✅ Download started → phone Downloads folder', 'log');
+}
+
+// ===== DOWNLOAD CODE =====
+function downloadCode(type) {
+  if (!PROXY) { toast('Set proxy first!'); return; }
+  const contents = { html: devHtml, css: document.getElementById('css-code').textContent, js: document.getElementById('js-code').textContent };
+  const names    = { html:'index.html', css:'style.css', js:'main.js' };
+  if (!contents[type] || contents[type].includes('Load a URL')) { toast('Inspect a URL first!'); return; }
+
+  // Real download: send content through proxy download action via blob URL
+  // Since this is our own content string, we can use Blob directly
+  const mimes = { html:'text/html', css:'text/css', js:'text/javascript' };
+  const blob = new Blob([contents[type]], { type: mimes[type] });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = names[type];
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(a.href);
+
+  dlArr.unshift({ name: names[type], url: '-', date: new Date().toLocaleDateString() });
+  localStorage.setItem('z-dl', JSON.stringify(dlArr));
+  renderDL();
+  toast('⬇ Downloading ' + names[type]);
+}
+
+// ===== VIEW FILE =====
+async function viewFile(url, name, type) {
+  if (!PROXY) { toast('Set proxy first!'); return; }
+  toast('Loading ' + name + '...');
+  try {
+    const r = await fetch(`${PROXY}/proxy?action=source&url=${encodeURIComponent(url)}`);
+    const d = await r.json();
+    if (d.source) {
+      const ext = name.split('.').pop().toLowerCase();
+      if (['css'].includes(ext)) { document.getElementById('css-code').textContent = d.source.substring(0,3000); switchDev(2); }
+      else if (['js'].includes(ext)) { document.getElementById('js-code').textContent = d.source.substring(0,3000); switchDev(3); }
+      else { document.getElementById('html-code').textContent = d.source.substring(0,3000); switchDev(1); }
+      toast('✅ Viewing ' + name);
+    }
+  } catch(e) { toast('Error: '+e.message); }
+}
+
+// ===== CONSOLE =====
+function clog(msg, type='log') {
+  const o = document.getElementById('console-out');
+  const d = document.createElement('div');
+  d.className = 'cline ' + type;
+  d.textContent = msg;
+  o.appendChild(d);
+  o.scrollTop = o.scrollHeight;
+}
+function runCon(cmd) {
+  if (!cmd.trim()) return;
+  clog('▶ '+cmd,'log');
+  try { clog('← '+JSON.stringify(eval(cmd)),'log'); }
+  catch(e) { clog('✗ '+e.message,'err'); }
+  document.getElementById('con-input').value='';
+}
+
+// ===== DEV TABS =====
+function switchDev(i) {
+  document.querySelectorAll('.dtab').forEach((t,j)=>t.classList.toggle('on',i===j));
+  document.querySelectorAll('.dp').forEach((p,j)=>p.classList.toggle('on',i===j));
+}
+
+// ===== MODALS =====
+function openM(id) {
+  document.getElementById(id).classList.add('open');
+  if (id==='hist-m') renderHist();
+  if (id==='bm-m')   renderBM();
+  if (id==='dl-m')   renderDL();
+  if (id==='dev-m' && curUrl) document.getElementById('dev-url').value = curUrl;
+}
+function closeM(id) { document.getElementById(id).classList.remove('open'); }
+function closeOut(e, id) { if (e.target.id===id) closeM(id); }
+
+// ===== BOTTOM NAV =====
+function switchNav(el, tab) {
+  document.querySelectorAll('.bni').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  const map = { bookmarks:'bm-m', history:'hist-m', downloads:'dl-m', settings:'settings-m' };
+  if (map[tab]) openM(map[tab]);
+  if (tab==='home') goHome();
+}
+
+// ===== UTILS =====
+function shareURL() {
+  if (navigator.share && curUrl) navigator.share({url:curUrl});
+  else { navigator.clipboard?.writeText(curUrl||location.href); toast('URL copied! 🔗'); }
+}
+function clearAll() {
+  histArr=[]; bmArr=[]; dlArr=[];
+  ['z-hist','z-bm','z-dl'].forEach(k=>localStorage.removeItem(k));
+  renderHist(); renderBM(); renderDL();
+  toast('All data cleared!');
+}
+function toast(msg) {
+  const t = document.createElement('div');
+  t.textContent = msg;
+  Object.assign(t.style,{
+    position:'fixed',bottom:'90px',left:'50%',
+    transform:'translateX(-50%) translateY(20px)',
+    background:'var(--card2)',color:'var(--text)',
+    padding:'10px 20px',borderRadius:'50px',fontSize:'14px',
+    zIndex:'9999',boxShadow:'0 4px 20px rgba(0,0,0,0.4)',
+    fontFamily:"'Outfit',sans-serif",fontWeight:'600',
+    border:'1px solid var(--border)',opacity:'0',
+    transition:'all 0.3s',whiteSpace:'nowrap'
+  });
+  document.body.appendChild(t);
+  setTimeout(()=>{t.style.opacity='1';t.style.transform='translateX(-50%) translateY(0)';},50);
+  setTimeout(()=>{t.style.opacity='0';setTimeout(()=>t.remove(),300);},2800);
+}
+</script>
+</body>
+</html>
